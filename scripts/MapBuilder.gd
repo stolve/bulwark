@@ -3,7 +3,7 @@ extends Object
 # Builds the whole arena procedurally. Uses a fixed RNG seed so every
 # peer constructs an identical map locally (nothing map-related is networked).
 
-const ARENA_HALF := 50.0
+const ARENA_HALF := 75.0
 const PLATFORM_R := 7.0
 
 static func build(game: Node3D) -> Dictionary:
@@ -114,8 +114,8 @@ static func _terrain(game: Node3D) -> void:
 			var wz := -256.0 + py
 			var d := maxf(absf(wx), absf(wz))
 			var h := 0.0
-			if d > 56.0:
-				var ramp := clampf((d - 56.0) / 110.0, 0.0, 1.0)
+			if d > ARENA_HALF + 8.0:
+				var ramp := clampf((d - ARENA_HALF - 8.0) / 105.0, 0.0, 1.0)
 				var n := absf(noise.get_noise_2d(wx, wz))
 				h = pow(ramp, 1.6) * (5.0 + 55.0 * n)
 			heights[py * 512 + px] = h
@@ -293,13 +293,14 @@ static func _scatter(game: Node3D, rng: RandomNumberGenerator) -> void:
 	var rock_mat := _rock_material(0.25)
 	var placed: Array = []
 	var tries := 0
-	while placed.size() < 14 and tries < 300:
+	var reach := ARENA_HALF - 9.0
+	while placed.size() < 28 and tries < 500:
 		tries += 1
-		var p := Vector3(rng.randf_range(-42, 42), 0, rng.randf_range(-42, 42))
+		var p := Vector3(rng.randf_range(-reach, reach), 0, rng.randf_range(-reach, reach))
 		var flat := Vector2(p.x, p.z)
 		if flat.length() < 13.0:
 			continue
-		if absf(p.x) < 5.0 or absf(p.z) < 5.0:
+		if absf(p.x) < 6.0 or absf(p.z) < 6.0:
 			continue  # keep gate lanes clear
 		var ok := true
 		for q in placed:

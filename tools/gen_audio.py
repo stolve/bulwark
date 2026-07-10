@@ -274,6 +274,28 @@ def sfx_arrow_hit():
     return add(gain(thunk, 0.9), gain(knock, 0.5))
 
 
+def sfx_magic():
+    dur = 0.5
+    n = int(dur * SR)
+    body = apply(sweep(400, 1050, dur), env_ad(n, 0.02, 0.2))
+    shimmer = apply(noise(dur, 0.9), env_ad(n, 0.03, 0.15))
+    chime = apply(tone(1320, dur, "sine"), env_ad(n, 0.05, 0.18))
+    return add(add(gain(body, 0.55), gain(shimmer, 0.3)), gain(chime, 0.2))
+
+
+def sfx_roar():
+    dur = 1.1
+    n = int(dur * SR)
+    growl = []
+    for i in range(n):
+        t = i / SR
+        f = 72 + 26 * math.sin(t * 9.0) - 18 * t
+        growl.append(math.sin(2 * math.pi * f * t) * random.uniform(0.5, 1.0))
+    body = apply(growl, env_ad(n, 0.05, 0.5))
+    breath = apply(noise(dur, 0.3), env_ad(n, 0.05, 0.4))
+    return add(gain(body, 0.9), gain(breath, 0.5))
+
+
 def sfx_gameover():
     out = silence(2.6)
     seq = [(392.0, 0.0), (349.23, 0.5), (311.13, 1.0), (261.63, 1.5)]
@@ -438,6 +460,7 @@ ALL = {
     "click": sfx_click, "wave_start": sfx_wave_start, "wave_clear": sfx_wave_clear,
     "tower_hit": sfx_tower_hit, "alarm": sfx_alarm, "hurt": sfx_hurt,
     "bow_draw": sfx_bow_draw, "bow_release": sfx_bow_release, "arrow_hit": sfx_arrow_hit,
+    "magic": sfx_magic, "roar": sfx_roar,
     "respawn": sfx_respawn, "gameover": sfx_gameover,
     "music_build": music_build, "music_combat": music_combat, "music_menu": music_menu,
 }

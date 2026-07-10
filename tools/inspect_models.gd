@@ -5,11 +5,8 @@ extends SceneTree
 
 func _init() -> void:
 	var paths := [
-		"res://assets/monsters/big/Orc.gltf",
-		"res://assets/monsters/big/Demon.gltf",
-		"res://assets/monsters/big/Ninja.gltf",
-		"res://assets/monsters/big/Yeti.gltf",
-		"res://assets/monsters/blob/GreenSpikyBlob.gltf",
+		"res://assets/monsters/flying/Dragon.gltf",
+		"res://assets/monsters/blob/Wizard.gltf",
 	]
 	for p in paths:
 		var ps: PackedScene = load(p)

@@ -65,8 +65,19 @@ Players can join mid-game — they'll drop in at the tower.
 Ballista and Storm Totem start locked — buy their one-time unlock in the
 TAB shop (shared by the whole team), then build as many as you can afford.
 
-Enemies: **Grunts** (basic), **Runners** (fast, from wave 2), **Brutes**
-(slow tanks that hit hard, from wave 3). HP scales up every wave.
+## Enemies
+
+| Enemy | From wave | Threat |
+|---|---|---|
+| Grunt | 1 | The classic horde |
+| Runner | 2 | Fast — gets to the tower before you're ready |
+| Brute | 3 | Slow tank, smashes structures |
+| Dragon | 4 | **Flies over your walls and traps** — shoot it down |
+| Wizard | 6 | Stops at range and bombards the tower with magic — hunt them |
+| Yeti Boss | every 5th | Massive HP, massive damage, announced with a roar |
+
+HP scales up every wave, waves scale forever. You start with **0 credits** —
+survive wave 1 with your bow alone, then build with what you earn.
 
 ## Credits
 

@@ -376,9 +376,10 @@ func _run_autotest() -> void:
 		printerr("[AUTOTEST] FAIL: game not in build phase")
 		get_tree().quit(1)
 		return
-	print("[AUTOTEST] build phase OK, credits=%d" % game.credits)
+	print("[AUTOTEST] build phase OK, credits=%d (expect 0)" % game.credits)
 	if game.local_player and game.local_player.cam:
 		game.local_player.cam.rotation.x = 0.12  # look up toward the horizon
+	game._add_credits(100)
 	game._srv_place(0, Vector3(10, 0, 4), 0.0, 1)     # palisade
 	game._srv_place(1, Vector3(12, 0, 0), 0.0, 1)     # spikes
 	game._srv_place(2, Vector3(8, 0, 8), 0.0, 1)      # ballista — DENIED (locked)
@@ -396,6 +397,14 @@ func _run_autotest() -> void:
 		game.local_player.draw = 1.0
 		game.local_player._loose_arrow()
 		print("[AUTOTEST] loosed test arrow")
+	# force-spawn one of each new enemy type to exercise their AI paths
+	game.rpc_spawn_enemy.rpc(9001, 3, Vector3(40, 0.1, 0), 1.0, 99)   # dragon
+	game.rpc_spawn_enemy.rpc(9002, 4, Vector3(-25, 0.1, 0), 1.0, 99)  # wizard (in cast range)
+	game.rpc_spawn_enemy.rpc(9003, 5, Vector3(0, 0.1, 40), 1.0, 99)   # boss
+	print("[AUTOTEST] spawned dragon/wizard/boss")
+	if game.local_player:
+		game.local_player.rotation.y = PI  # face the boss for the screenshot
+	await get_tree().create_timer(2.0).timeout
 	await _save_shot("shot_combat.png")
 	await get_tree().create_timer(6.0).timeout
 	print("[AUTOTEST] combat: phase=%d wave=%d kills=%d alive=%d queued=%d credits=%d tower=%d" % [

@@ -12,7 +12,7 @@ const L_TOWER := 16
 
 enum Phase { LOBBY, BUILD, COMBAT, GAME_OVER }
 
-const START_CREDITS := 150
+const START_CREDITS := 0
 
 const BUILDABLES := [
 	{"id": "barricade", "name": "Palisade", "cost": 25, "unlock": 0, "desc": "Wooden wall that blocks and soaks damage"},
@@ -22,12 +22,20 @@ const BUILDABLES := [
 ]
 
 const ENEMY_TYPES := [
-	{"name": "Grunt", "hp": 30.0, "speed": 3.6, "damage": 8.0, "reward": 5, "color": Color(0.85, 0.22, 0.18), "scale": 1.0,
+	{"name": "Grunt", "hp": 30.0, "speed": 4.2, "damage": 8.0, "reward": 5, "color": Color(0.85, 0.22, 0.18), "scale": 1.0,
 		"model": "res://assets/monsters/big/Orc.gltf", "attack_anim": "Punch", "mscale": 0.55},
-	{"name": "Runner", "hp": 16.0, "speed": 6.2, "damage": 5.0, "reward": 6, "color": Color(0.95, 0.62, 0.12), "scale": 0.75,
+	{"name": "Runner", "hp": 16.0, "speed": 6.8, "damage": 5.0, "reward": 6, "color": Color(0.95, 0.62, 0.12), "scale": 0.75,
 		"model": "res://assets/monsters/blob/GreenSpikyBlob.gltf", "attack_anim": "Bite_Front", "mscale": 0.30},
-	{"name": "Brute", "hp": 150.0, "speed": 2.2, "damage": 26.0, "reward": 18, "color": Color(0.55, 0.2, 0.65), "scale": 1.55,
+	{"name": "Brute", "hp": 150.0, "speed": 2.6, "damage": 26.0, "reward": 18, "color": Color(0.55, 0.2, 0.65), "scale": 1.55,
 		"model": "res://assets/monsters/big/Demon.gltf", "attack_anim": "Punch", "mscale": 0.75},
+	{"name": "Dragon", "hp": 45.0, "speed": 4.8, "damage": 15.0, "reward": 16, "color": Color(0.9, 0.3, 0.2), "scale": 1.0,
+		"model": "res://assets/monsters/flying/Dragon.gltf", "attack_anim": "Headbutt", "move_anim": "Fast_Flying",
+		"mscale": 0.55, "flying": true},
+	{"name": "Wizard", "hp": 40.0, "speed": 3.4, "damage": 12.0, "reward": 15, "color": Color(0.55, 0.3, 0.9), "scale": 0.9,
+		"model": "res://assets/monsters/blob/Wizard.gltf", "attack_anim": "Bite_Front",
+		"mscale": 0.50, "ranged": true, "cast_range": 22.0},
+	{"name": "Yeti Boss", "hp": 800.0, "speed": 1.9, "damage": 60.0, "reward": 150, "color": Color(0.8, 0.9, 1.0), "scale": 2.6,
+		"model": "res://assets/monsters/big/Yeti.gltf", "attack_anim": "Punch", "mscale": 1.5, "boss": true},
 ]
 
 const UPGRADES := [

@@ -26,6 +26,11 @@ var net_yaw := 0.0
 var body: Node3D
 var anim: AnimationPlayer = null
 var attack_anim := ""
+var move_anim := "Walk"
+var flying := false
+var ranged := false
+var cast_range := 22.0
+var hover_h := 2.8
 var bar: MeshInstance3D
 var bob_t := 0.0
 var stuck_timer := 0.0
@@ -49,13 +54,21 @@ func _ready() -> void:
 	hp = max_hp
 	var s: float = def.scale
 
+	flying = def.get("flying", false)
+	ranged = def.get("ranged", false)
+	cast_range = def.get("cast_range", 22.0)
+	hover_h = 2.4 + randf() * 1.2
 	collision_layer = Global.L_ENEMY
-	collision_mask = Global.L_WORLD | Global.L_STRUCT | Global.L_TOWER | Global.L_ENEMY
+	if flying:
+		collision_mask = Global.L_WORLD  # soars over structures and the horde
+	else:
+		collision_mask = Global.L_WORLD | Global.L_STRUCT | Global.L_TOWER | Global.L_ENEMY
 	Util.add_collider_capsule(self, 0.38 * s, 1.5 * s, Vector3(0, 0.78 * s, 0))
 
 	body = Node3D.new()
 	add_child(body)
 	attack_anim = def.get("attack_anim", "")
+	move_anim = def.get("move_anim", "Walk")
 	var model_scene: PackedScene = null
 	if def.has("model") and ResourceLoader.exists(def.model):
 		model_scene = load(def.model)
@@ -66,11 +79,12 @@ func _ready() -> void:
 		body.add_child(model)
 		anim = model.find_child("AnimationPlayer", true, false)
 		if anim:
-			for an in ["Walk", "Idle", attack_anim]:
+			for an in [move_anim, "Idle", attack_anim]:
 				if anim.has_animation(an):
 					anim.get_animation(an).loop_mode = Animation.LOOP_LINEAR
 			anim.speed_scale = maxf(0.8, speed / 3.0)
-			anim.play("Walk")
+			if anim.has_animation(move_anim):
+				anim.play(move_anim)
 	else:
 		# fallback: procedural capsule creature
 		var col: Color = def.color
@@ -103,7 +117,7 @@ func _process(delta: float) -> void:
 		position = position.lerp(net_pos, minf(1.0, delta * 12.0))
 		rotation.y = lerp_angle(rotation.y, net_yaw, minf(1.0, delta * 10.0))
 	if anim:
-		var want := "Walk"
+		var want := move_anim
 		if anim_flag == 1 and anim.has_animation(attack_anim):
 			want = attack_anim
 		if anim.current_animation != want:
@@ -141,11 +155,28 @@ func start_death() -> void:
 func _server_logic(delta: float) -> void:
 	if dying:
 		return
+	if flying:
+		_fly_logic(delta)
+		return
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
 	attack_cd -= delta
 	anim_flag = 0
 	var flat := Vector2(global_position.x, global_position.z)
+
+	# Ranged casters stop outside the defenses and bombard the tower.
+	if ranged and flat.length() <= cast_range and flat.length() > game.TOWER_RADIUS + 2.0:
+		var np_close: Array = game.nearest_alive_player(global_position, 2.0)
+		if np_close.is_empty():
+			_face_point(Vector3.ZERO)
+			velocity.x = 0
+			velocity.z = 0
+			anim_flag = 1
+			if attack_cd <= 0.0:
+				attack_cd = 2.5
+				game.mage_cast(global_position + Vector3(0, 1.2, 0), damage)
+			move_and_slide()
+			return
 
 	if flat.length() <= game.TOWER_RADIUS + 1.2:
 		# At the tower: tear it down
@@ -178,6 +209,33 @@ func _server_logic(delta: float) -> void:
 		else:
 			attack_target = null
 			_walk(delta)
+	move_and_slide()
+
+
+func _fly_logic(delta: float) -> void:
+	attack_cd -= delta
+	anim_flag = 0
+	var flat := Vector2(global_position.x, global_position.z)
+	if flat.length() <= game.TOWER_RADIUS + 2.5:
+		# circle in at crystal height and claw the tower
+		_face_point(Vector3.ZERO)
+		velocity.x = 0
+		velocity.z = 0
+		velocity.y = clampf((4.8 - global_position.y) * 2.0, -3.0, 3.0)
+		anim_flag = 1
+		if attack_cd <= 0.0:
+			attack_cd = 1.2
+			game.damage_tower(damage)
+	else:
+		var goal := Vector3(goal_offset.x, 0, goal_offset.y) * 4.0
+		var dir := goal - global_position
+		dir.y = 0.0
+		if dir.length() > 0.1:
+			dir = dir.normalized()
+			velocity.x = dir.x * speed
+			velocity.z = dir.z * speed
+			_face_point(global_position + dir)
+		velocity.y = clampf((hover_h - global_position.y) * 2.0, -3.0, 4.0)
 	move_and_slide()
 
 

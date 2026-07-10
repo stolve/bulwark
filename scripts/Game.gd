@@ -5,8 +5,9 @@ extends Node3D
 # through RPCs. Client -> server requests go through the request_* helpers.
 
 const BUILD_TIME := 40.0
+const FIRST_BUILD_TIME := 15.0  # nothing to build with 0 starting credits
 const TOWER_RADIUS := 7.0
-const MAX_ALIVE := 40
+const MAX_ALIVE := 60
 
 var main: Node = null
 var phase: int = Global.Phase.LOBBY
@@ -135,7 +136,8 @@ func _start_build_phase(next_wave: int) -> void:
 	wave = next_wave
 	ready_peers.clear()
 	rpc_ready_state.rpc(0, players.size())
-	rpc_set_phase.rpc(Global.Phase.BUILD, next_wave, BUILD_TIME, 0)
+	var t := FIRST_BUILD_TIME if next_wave == 1 else BUILD_TIME
+	rpc_set_phase.rpc(Global.Phase.BUILD, next_wave, t, 0)
 
 
 func _start_combat() -> void:
@@ -146,21 +148,24 @@ func _start_combat() -> void:
 func _queue_wave(w: int) -> void:
 	var nplayers := maxi(1, players.size())
 	var mult := 1.0 + 0.5 * (nplayers - 1)
-	var grunts := int((5 + w * 2) * mult)
-	var runners := int(maxi(0, (w - 1) * 2) * mult)
-	var brutes := 0
-	if w >= 3:
-		brutes = int((1.0 + float(w - 3) / 2.0) * mult)
 	wave_hp_mult = 1.0 + 0.12 * (w - 1)
-	spawn_interval = clampf(1.3 - w * 0.05, 0.45, 1.3)
+	spawn_interval = clampf(1.2 - w * 0.05, 0.4, 1.2)
 	wave_spawn_queue.clear()
-	for i in grunts:
-		wave_spawn_queue.append(0)
-	for i in runners:
-		wave_spawn_queue.append(1)
-	for i in brutes:
-		wave_spawn_queue.append(2)
+	# type index -> count; each type joins from a later wave
+	var counts := {
+		0: 4 + w * 2,                                        # grunts
+		1: maxi(0, (w - 1) * 2),                             # runners, wave 2+
+		2: 0 if w < 3 else 1 + int(float(w - 3) / 2.0),      # brutes, wave 3+
+		3: 0 if w < 4 else 1 + int(float(w - 4) / 3.0),      # dragons, wave 4+
+		4: 0 if w < 6 else 1 + int(float(w - 6) / 3.0),      # wizards, wave 6+
+	}
+	for t in counts:
+		for i in int(counts[t] * mult):
+			wave_spawn_queue.append(t)
 	wave_spawn_queue.shuffle()
+	if w % 5 == 0:  # boss waves — bosses spawn last (front of queue, popped last)
+		for i in mini(3, int(w / 5.0)):
+			wave_spawn_queue.push_front(5)
 	spawn_timer = 1.5
 
 
@@ -175,7 +180,10 @@ func _spawn_tick(delta: float) -> void:
 		var pos: Vector3 = gate + Vector3(randf_range(-1.5, 1.5), 0.1, randf_range(-1.5, 1.5))
 		var eid := next_eid
 		next_eid += 1
-		rpc_spawn_enemy.rpc(eid, t, pos, wave_hp_mult, enemies.size() + wave_spawn_queue.size() + 1)
+		var hpm := wave_hp_mult
+		if Global.ENEMY_TYPES[t].get("boss", false):
+			hpm *= 1.0 + 0.5 * (maxi(1, players.size()) - 1)  # bosses scale with party size
+		rpc_spawn_enemy.rpc(eid, t, pos, hpm, enemies.size() + wave_spawn_queue.size() + 1)
 
 
 func _wave_cleared() -> void:
@@ -392,6 +400,10 @@ func _srv_ready(sender: int) -> void:
 @rpc("authority", "call_local", "reliable")
 func rpc_spawn_enemy(eid: int, t: int, pos: Vector3, hpm: float, remaining: int) -> void:
 	_create_enemy(eid, t, pos, hpm)
+	if Global.ENEMY_TYPES[t].get("boss", false):
+		if hud:
+			hud.msg("A %s HAS EMERGED!" % String(Global.ENEMY_TYPES[t].name).to_upper(), true)
+		Global.sfx3("roar", pos, 2.0, 0.08)
 	if hud:
 		hud.set_remaining(remaining)
 
@@ -551,7 +563,8 @@ func rpc_set_credits(c: int) -> void:
 func placement_valid(t: int, pos: Vector3) -> bool:
 	if pos.y < -0.5 or pos.y > 2.5:
 		return false
-	if absf(pos.x) > 46.0 or absf(pos.z) > 46.0:
+	var bound := MapBuilder.ARENA_HALF - 4.0
+	if absf(pos.x) > bound or absf(pos.z) > bound:
 		return false
 	var flat := Vector2(pos.x, pos.z)
 	if flat.length() < 4.5:
@@ -747,6 +760,30 @@ func spawn_arrow(from: Vector3, dir: Vector3, speed: float, damaging: bool, dmg:
 func rpc_arrow_fx(from: Vector3, dir: Vector3, speed: float) -> void:
 	spawn_arrow(from, dir, speed, false, 0.0, null)
 	Global.sfx3("bow_release", from, -12.0, 0.08)
+
+
+# Wizard spellcasting: the bolt flies for 0.8s, then the tower takes the hit.
+func mage_cast(from: Vector3, dmg: float) -> void:
+	rpc_magic_bolt.rpc(from, Vector3(0, 4.8, 0))
+	get_tree().create_timer(0.8).timeout.connect(_magic_impact.bind(dmg))
+
+
+func _magic_impact(dmg: float) -> void:
+	if phase != Global.Phase.GAME_OVER:
+		damage_tower(dmg)
+
+
+@rpc("authority", "call_local", "unreliable")
+func rpc_magic_bolt(from: Vector3, to: Vector3) -> void:
+	var orb := Util.sphere_mesh(0.24, Util.unshaded_mat(Color(0.75, 0.4, 1.0)))
+	add_child(orb)
+	orb.global_position = from
+	var tw := orb.create_tween()
+	tw.tween_property(orb, "global_position", to, 0.8)
+	tw.tween_callback(func() -> void:
+		Util.flash(self, to, Color(0.75, 0.4, 1.0), 0.5, 0.2)
+		orb.queue_free())
+	Global.sfx3("magic", from, -6.0, 0.12)
 
 
 @rpc("authority", "call_local", "unreliable")
