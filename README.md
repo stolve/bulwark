@@ -82,6 +82,7 @@ survive wave 1 with your bow alone, then build with what you earn.
 ## Credits
 
 - Monster & character models: [Quaternius](https://quaternius.com) Ultimate Monsters pack — CC0 public domain (`assets/monsters/License.txt`)
+- Bell tower: [Quaternius](https://quaternius.com) Medieval Village MegaKit — CC0 public domain (`assets/buildings/License.txt`)
 - Mountain scenery: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by TokisanGames — MIT license (`addons/terrain_3d/LICENSE.txt`)
 - Sky HDRI (qwantani_puresky) and grass/rock textures (leafy_grass, rock_face): [Poly Haven](https://polyhaven.com) — CC0 public domain
 - Everything else (code, map, sounds, music): generated for this project

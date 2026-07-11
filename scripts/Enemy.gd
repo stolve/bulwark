@@ -94,7 +94,7 @@ func _ready() -> void:
 		body.add_child(Util.box_mesh(Vector3(0.09, 0.06, 0.06) * s, eye_mat, Vector3(-0.13 * s, 1.15 * s, -0.3 * s)))
 		body.add_child(Util.box_mesh(Vector3(0.09, 0.06, 0.06) * s, eye_mat, Vector3(0.13 * s, 1.15 * s, -0.3 * s)))
 
-	bar = Util.make_bar(1.85 * s)
+	bar = Util.make_bar(1.85 * s, clampf(0.7 + max_hp / 250.0, 0.7, 3.2))
 	add_child(bar)
 
 	var ang := randf() * TAU

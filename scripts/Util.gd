@@ -112,10 +112,11 @@ static func add_collider_capsule(body: CollisionObject3D, radius: float, height:
 
 
 # Small floating billboard HP bar (a quad that scales on X).
-static func make_bar(height_offset: float) -> MeshInstance3D:
+# Width conveys toughness: a boss bar dwarfs a goblin bar.
+static func make_bar(height_offset: float, width: float = 1.0) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var q := QuadMesh.new()
-	q.size = Vector2(1.0, 0.1)
+	q.size = Vector2(width, 0.09 + width * 0.035)
 	mi.mesh = q
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

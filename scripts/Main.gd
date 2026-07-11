@@ -378,7 +378,8 @@ func _run_autotest() -> void:
 		return
 	print("[AUTOTEST] build phase OK, credits=%d (expect 0)" % game.credits)
 	if game.local_player and game.local_player.cam:
-		game.local_player.cam.rotation.x = 0.12  # look up toward the horizon
+		game.local_player.cam.rotation.x = 0.18
+		game.local_player.rotation.y = PI / 4.0  # face the tower for the shot
 	game._add_credits(100)
 	game._srv_place(0, Vector3(10, 0, 4), 0.0, 1)     # palisade
 	game._srv_place(1, Vector3(12, 0, 0), 0.0, 1)     # spikes
